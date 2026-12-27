@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dijon VR — Prototype 1.0</title>
+  <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+  <style>
+    html,body{margin:0;height:100%;font-family:system-ui,Arial;background:#111;color:#fff}
+    #help{position:fixed;z-index:5;left:12px;top:12px;max-width:330px;background:#111d;padding:12px 14px;border:1px solid #ffffff44;border-radius:12px;font-size:13px}
+    #help b{color:#ffd27a} #help button{margin:5px 5px 0 0;padding:9px 12px;border:0;border-radius:8px;background:#e8b65c;color:#17120a;font-weight:700}
+    #status{color:#b9e6c4}
+  </style>
+</head>
+<body>
+<div id="help">
+  <b>DIJON VR · Prototype 1.0</b><br>
+  First blockout of Place de la Libération. This is a stylised test city, not yet Google's map data.<br>
+  <span id="status">Loading scene…</span><br>
+  <button id="enter">Enter VR</button><button id="view">Switch camera</button><button id="drive">Free drive / GPS demo</button>
+  <div>Desktop test: WASD or arrow keys. In-headset: point at the floating control panel and press trigger.</div>
+</div>
+
+<a-scene renderer="antialias:true; colorManagement:true; physicallyCorrectLights:true"
+         vr-mode-ui="enabled:true" background="color: #9dc5df"
+         shadow="type: pcfsoft" embedded>
+  <a-assets>
+    <a-mixin id="stone" material="color:#c9b99c; roughness:0.92"></a-mixin>
+    <a-mixin id="window" material="color:#354b5b; metalness:0.25; roughness:0.3"></a-mixin>
+  </a-assets>
+
+  <a-sky color="#9dc5df"></a-sky>
+  <a-entity light="type:ambient; intensity:0.72"></a-entity>
+  <a-entity light="type:directional; intensity:1.15; castShadow:true" position="-8 14 5"></a-entity>
+
+  <!-- Ground and radial Place de la Libération -->
+  <a-plane rotation="-90 0 0" width="220" height="220" color="#77796f" material="roughness:1"></a-plane>
+  <a-cylinder position="0 0.035 0" radius="24" height="0.08" color="#b9b4a7"></a-cylinder>
+  <a-cylinder position="0 0.08 0" radius="8.5" height="0.12" color="#d0c8b7"></a-cylinder>
+  <a-cylinder position="0 0.18 0" radius="3.1" height="0.3" color="#a6a39a"></a-cylinder>
+  <a-cylinder position="0 0.42 0" radius="2.1" height="0.55" color="#b9c9cf"></a-cylinder>
+  <a-cylinder position="0 0.72 0" radius="1.25" height="0.1" color="#d9e7ea"></a-cylinder>
+  <a-torus position="0 0.5 0" rotation="90 0 0" radius="2.5" radius-tubular="0.09" color="#e2ded1"></a-torus>
+
+  <!-- Roads around the square -->
+  <a-plane position="0 0.02 -31" rotation="-90 0 0" width="13" height="42" color="#45494a"></a-plane>
+  <a-plane position="0 0.021 31" rotation="-90 0 0" width="13" height="42" color="#45494a"></a-plane>
+  <a-plane position="-31 0.022 0" rotation="-90 0 0" width="42" height="13" color="#45494a"></a-plane>
+  <a-plane position="31 0.022 0" rotation="-90 0 0" width="42" height="13" color="#45494a"></a-plane>
+  <!-- Road lane dashes -->
+  <a-entity id="markings"></a-entity>
+
+  <!-- Historic Dijon-inspired blocks: warm stone facades, roofs and windows -->
+  <a-entity id="city"></a-entity>
+
+  <!-- Vehicle: origin is car centre; front points toward -Z -->
+  <a-entity id="car" position="0 0.12 13" rotation="0 0 0">
+    <a-box position="0 0.62 0" width="1.9" height="0.55" depth="3.8" color="#9d2424" material="metalness:.35; roughness:.35"></a-box>
+    <a-box position="0 1.12 -0.25" width="1.55" height="0.65" depth="1.9" color="#273b49" material="metalness:.3; roughness:.2"></a-box>
+    <a-box position="0 1.12 -0.25" width="1.42" height="0.5" depth="1.78" color="#89a9b5" opacity=".48" transparent></a-box>
+    <a-box position="0 0.48 -1.94" width="1.65" height=".18" depth=".12" color="#eee6d0"></a-box>
+    <a-box position="0 0.48 1.94" width="1.65" height=".18" depth=".12" color="#7c1717"></a-box>
+    <a-cylinder class="wheel" position="-.98 .42 -1.25" rotation="0 0 90" radius=".38" height=".2" color="#17191b"></a-cylinder>
+    <a-cylinder class="wheel" position=".98 .42 -1.25" rotation="0 0 90" radius=".38" height=".2" color="#17191b"></a-cylinder>
+    <a-cylinder class="wheel" position="-.98 .42 1.25" rotation="0 0 90" radius=".38" height=".2" color="#17191b"></a-cylinder>
+    <a-cylinder class="wheel" position=".98 .42 1.25" rotation="0 0 90" radius=".38" height=".2" color="#17191b"></a-cylinder>
+    <a-entity id="cockpit" position="0 1.48 .2">
+      <a-box position="0 -.18 -.48" width="1.55" height=".12" depth=".48" color="#202326"></a-box>
+      <a-torus position="0 -.02 -.35" rotation="90 0 0" radius=".28" radius-tubular=".035" color="#171717"></a-torus>
+      <a-box position="0 .02 -.05" width=".65" height=".28" depth=".08" color="#11191c"></a-box>
+    </a-entity>
+  </a-entity>
+
+  <!-- Camera rig: interior default -->
+  <a-entity id="rig" position="0 0 0">
+    <a-camera id="camera" position="0 1.72 0" wasd-controls-enabled="false" look-controls="pointerLockEnabled:false">
+      <a-cursor color="#ffe1a0" raycaster="objects: .clickable"></a-cursor>
+    </a-camera>
+  </a-entity>
+
+  <!-- VR controls panel -->
+  <a-entity id="panel" position="0 2.1 -3.2" rotation="0 0 0">
+    <a-plane width="2.5" height="1.25" color="#17232b" opacity=".92"></a-plane>
+    <a-text value="DRIVE CONTROLS" position="0 .47 .02" align="center" width="3.4" color="#ffd27a"></a-text>
+    <a-plane class="clickable ctrl" data-key="forward" position="-.65 .12 .03" width=".62" height=".34" color="#477b59"></a-plane>
+    <a-text value="GO" position="-.65 .12 .05" align="center" width="2.5" color="#fff"></a-text>
+    <a-plane class="clickable ctrl" data-key="left" position="-1.02 -.28 .03" width=".48" height=".3" color="#526779"></a-plane>
+    <a-text value="LEFT" position="-1.02 -.28 .05" align="center" width="1.8" color="#fff"></a-text>
+    <a-plane class="clickable ctrl" data-key="brake" position="-.48 -.28 .03" width=".48" height=".3" color="#934c43"></a-plane>
+    <a-text value="STOP" position="-.48 -.28 .05" align="center" width="1.8" color="#fff"></a-text>
+    <a-plane class="clickable ctrl" data-key="right" position=".06 -.28 .03" width=".48" height=".3" color="#526779"></a-plane>
+    <a-text value="RIGHT" position=".06 -.28 .05" align="center" width="1.8" color="#fff"></a-text>
+    <a-plane class="clickable ctrl" data-key="reverse" position=".62 .12 .03" width=".62" height=".34" color="#477b59"></a-plane>
+    <a-text value="REVERSE" position=".62 .12 .05" align="center" width="2.2" color="#fff"></a-text>
+    <a-text id="vrhint" value="Point + trigger to drive" position="0 -.52 .03" align="center" width="2.6" color="#c8d7dc"></a-text>
+  </a-entity>
+
+  <!-- Route demo marker -->
+  <a-entity id="destination" position="0 0 0" visible="false">
+    <a-cylinder position="0 .12 0" radius=".65" height=".2" color="#e6b34f"></a-cylinder>
+    <a-cone position="0 1.2 0" radius-bottom=".35" radius-top="0" height="1.5" color="#ffe08a"></a-cone>
+    <a-text value="DEMO DESTINATION" position="0 2.1 0" align="center" width="4" color="#222"></a-text>
+  </a-entity>
+
+  <a-entity id="controllerL" laser-controls="hand:left" raycaster="objects:.clickable"></a-entity>
+  <a-entity id="controllerR" laser-controls="hand:right" raycaster="objects:.clickable"></a-entity>
+</a-scene>
+
+<script>
+(() => {
+  const city = document.querySelector('#city');
+  const markings = document.querySelector('#markings');
+  const colors = ['#c7b394','#d1c1a5','#bba889','#d8c8ae','#b9a789'];
+  // Small repeatable blockout of traditional Burgundy street fronts.
+  function building(x,z,w,d,h,seed){
+    const c=colors[seed%colors.length];
+    const b=document.createElement('a-entity'); b.setAttribute('position',`${x} 0 ${z}`);
+    const body=document.createElement('a-box'); body.setAttribute('position',`0 ${h/2} 0`);
+    body.setAttribute('width',w); body.setAttribute('height',h); body.setAttribute('depth',d);
+    body.setAttribute('color',c); body.setAttribute('material','roughness:.95'); b.appendChild(body);
+    const roof=document.createElement('a-cone'); roof.setAttribute('position',`0 ${h+.35} 0`);
+    roof.setAttribute('radius-bottom',Math.max(w,d)*.72); roof.setAttribute('radius-top',.12);
+    roof.setAttribute('height','.8'); roof.setAttribute('color','#704b3c'); b.appendChild(roof);
+    for(let i=0;i<Math.max(1,Math.floor(w/1.5));i++){
+      const win=document.createElement('a-box'); win.setAttribute('position',`${-w/2+(i+.5)*w/Math.max(1,Math.floor(w/1.5))} ${h*.58} ${-d/2-.012}`);
+      win.setAttribute('width','.42'); win.setAttribute('height','.72'); win.setAttribute('depth','.035'); win.setAttribute('color','#405564'); b.appendChild(win);
+    }
+    city.appendChild(b);
+  }
+  let seed=0;
+  for(let z=-2;z<=2;z++) for(let x=-2;x<=2;x++){
+    if(Math.abs(x)+Math.abs(z)<2) continue;
+    const px=x*24, pz=z*24;
+    building(px,pz,10,9,8+(seed%4)*1.6,seed++);
+  }
+  for(let i=-5;i<=5;i++){
+    const dash=document.createElement('a-box'); dash.setAttribute('position',`${i*5} .045 -31`);
+    dash.setAttribute('width','2'); dash.setAttribute('height','.025'); dash.setAttribute('depth','.16'); dash.setAttribute('color','#e8dfc8'); markings.appendChild(dash);
+  }
+
+  const car=document.querySelector('#car'), camera=document.querySelector('#camera'), rig=document.querySelector('#rig');
+  const status=document.querySelector('#status'), destination=document.querySelector('#destination');
+  let speed=0, steer=0, view=0, gps=false;
+  const held={forward:false,reverse:false,left:false,right:false,brake:false};
+  const maxSpeed=10;
+  function setView(){
+    if(view===0){ // cockpit
+      rig.object3D.position.set(car.object3D.position.x,0,car.object3D.position.z);
+      rig.object3D.rotation.y=car.object3D.rotation.y;
+      camera.object3D.position.set(0,1.72,.1);
+    } else {
+      rig.object3D.position.set(car.object3D.position.x,0,car.object3D.position.z);
+      rig.object3D.rotation.y=car.object3D.rotation.y;
+      camera.object3D.position.set(0,3.3,6.8);
+      camera.object3D.rotation.set(-.18,0,0);
+    }
+  }
+  function tick(t,dt){
+    const d=Math.min(dt/1000,.05);
+    if(held.forward) speed=Math.min(maxSpeed,speed+5*d);
+    else if(held.reverse) speed=Math.max(-4,speed-4*d);
+    else speed*=Math.pow(.985,dt/16);
+    if(held.brake) speed*=.82;
+    steer=(held.left?-1:0)+(held.right?1:0);
+    car.object3D.rotation.y += steer*speed*.025*d;
+    const dir=car.object3D.rotation.y;
+    car.object3D.position.x -= Math.sin(dir)*speed*d;
+    car.object3D.position.z -= Math.cos(dir)*speed*d;
+    setView();
+    if(gps){
+      const dx=destination.object3D.position.x-car.object3D.position.x;
+      const dz=destination.object3D.position.z-car.object3D.position.z;
+      status.textContent=`GPS demo · ${Math.round(Math.hypot(dx,dz))} m to demo marker · ${Math.round(Math.abs(speed)*3.6)} km/h`;
+    } else status.textContent=`Free drive · ${Math.round(Math.abs(speed)*3.6)} km/h`;
+  }
+  document.querySelector('a-scene').addEventListener('loaded',()=>{
+    status.textContent='Ready · enter VR to test';
+    document.querySelector('a-scene').addEventListener('tick',tick);
+    setView();
+  });
+  document.querySelector('#enter').onclick=()=>document.querySelector('a-scene').enterVR();
+  document.querySelector('#view').onclick=()=>{view=1-view;};
+  document.querySelector('#drive').onclick=()=>{
+    gps=!gps; destination.setAttribute('visible',gps);
+    destination.object3D.position.set(0,0,-75);
+    document.querySelector('#drive').textContent=gps?'Return to free drive':'Free drive / GPS demo';
+  };
+  document.querySelectorAll('.ctrl').forEach(el=>{
+    const key=el.dataset.key;
+    el.addEventListener('mousedown',()=>held[key]=true);
+    el.addEventListener('mouseup',()=>held[key]=false);
+    el.addEventListener('mouseleave',()=>held[key]=false);
+    el.addEventListener('click',()=>{held[key]=true; setTimeout(()=>held[key]=false,350);});
+  });
+  document.addEventListener('keydown',e=>{
+    const map={ArrowUp:'forward',w:'forward',ArrowDown:'reverse',s:'reverse',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right', ' ':'brake'};
+    if(map[e.key]) held[map[e.key]]=true;
+  });
+  document.addEventListener('keyup',e=>{
+    const map={ArrowUp:'forward',w:'forward',ArrowDown:'reverse',s:'reverse',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right', ' ':'brake'};
+    if(map[e.key]) held[map[e.key]]=false;
+  });
+})();
+</script>
+</body>
+</html>
